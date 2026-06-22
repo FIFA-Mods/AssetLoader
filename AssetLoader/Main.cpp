@@ -238,6 +238,23 @@ public:
                 return;
             }
         }
+        else if (v.id() == ID_FIFA08_1200_VTY || v.id() == ID_FIFA08_1200_BFF) {
+            bool missingFiles = false;
+            for (int i = 0; i <= 42; i++) {
+                int headlodid = (i == 42) ? 99 : i;
+                auto headlodPath = FIFA::GameDirPath(L"data\\assets\\genheads\\headlod\\");
+                if (!MyFilesystem::exists(headlodPath + Format(L"m46__%d.o", -headlodid))
+                    || !MyFilesystem::exists(headlodPath + Format(L"m47__%d.o", -headlodid)))
+                {
+                    missingFiles = true;
+                    break;
+                }
+            }
+            if (missingFiles) {
+                ::Error("Missing AssetLoader installation files. Please reinstall AssetLoader.");
+                return;
+            }
+        }
         for (auto const &i : info) {
             if (v.id() == i.id) {
                 if (i.gfxHook != 0) {

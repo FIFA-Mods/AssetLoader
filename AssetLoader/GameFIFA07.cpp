@@ -13,7 +13,7 @@ namespace fifa07 {
     const unsigned int MAX_TEXTURES_IN_FSH = 1024; // default 64
     const unsigned int MAX_TEX_INFOS = 1280; // default 320
     const unsigned int MAX_TEX_DYNAMIC_DATA_PTRS = 1024; // default 256
-    bool useCustomHeadlods = false;
+    const bool useCustomHeadlods = true;
 
     const unsigned int NUM_PLAYERS = 25; // 11 * 2 players + 1 referee + 2 linesmen
     struct ResFormatArg { int *a; int b; };
@@ -238,8 +238,8 @@ namespace fifa07 {
         int playerIndex = ((int)desc - 0x9E8F90) / 0x11D0;
         if (playerIndex >= 0 && playerIndex < NUM_PLAYERS) {
             PLAYER_BODY_DRAWSTATUS[playerIndex] = 1;
-            unsigned int playerid = *raw_ptr<unsigned int>(desc, 0xFF4);
-            if (playerid > 0) {
+            int playerid = *raw_ptr<int>(desc, 0xFF4);
+            if (playerid > 0 || playerid <= -1000) {
                 if (GetFileSize(Format("custom_body_%d", playerid)) > 0)
                     PLAYER_BODY_DRAWSTATUS[playerIndex] = 0;
             }
@@ -287,7 +287,6 @@ void Install_FIFA07() {
     patch::Nop(0x5DEF4F, 5); // unbindTars()
     patch::Nop(0x5DEF65, 5); // rebindTars()
     patch::RedirectCall(0x5E2DA4, OnNewModelUserData);
-    useCustomHeadlods = true;
     if (useCustomHeadlods) {
         patch::RedirectCall(0x580744, OnResolveScene);
         patch::RedirectCall(0x587BAF, OnResolveScene);
@@ -297,7 +296,7 @@ void Install_FIFA07() {
         patch::RedirectCall(0x587DDB, OnSetupPlayerModelFE_CreatePlayer);
     }
     // player id 200000
-    unsigned int NEW_GEN_PLAYER_ID = 499'000;
+    unsigned int NEW_GEN_PLAYER_ID = settings().NEW_GEN_PLAYER_ID;
     patch::SetUInt(0x4870F2 + 1, NEW_GEN_PLAYER_ID + 999 /*200'000*/);
     patch::SetUInt(0x487110 + 1, NEW_GEN_PLAYER_ID);
     patch::SetUInt(0x49DC72 + 1, NEW_GEN_PLAYER_ID);

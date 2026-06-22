@@ -12,8 +12,7 @@ namespace fifa10 {
     const unsigned int MAX_TEXTURES_IN_FSH = 1024; // default 64
     const unsigned int MAX_TEX_INFOS = 1280; // default 320
     const unsigned int MAX_TEX_DYNAMIC_DATA_PTRS = 1024; // default 256
-    bool useCustomHeadlods = false;
-    bool useCustomBodies = false;
+    const bool useCustomHeadlods = true;
     const unsigned int NUM_PLAYERS = 25; // 11 * 2 players + 1 referee + 2 linesmen
     struct ResFormatArg { int *a; int b; };
     int PLAYER_HEADLOD1_ID[NUM_PLAYERS];
@@ -87,7 +86,7 @@ namespace fifa10 {
     void *OnNewModelUserData(bool isOrd, unsigned char zero, void *sceneEntry, void *block, unsigned int fileSize, const char *fileName) {
         void *oldData = *raw_ptr<void *>(block, 0x50); // block.data
         void *modelCollection = nullptr;
-        void *mc = (useCustomHeadlods || useCustomBodies) ? NewModelCollections : (void *)0x13070E8; // done
+        void *mc = useCustomHeadlods ? NewModelCollections : (void *)0x13070E8; // done
         for (unsigned int i = 0; i < *(unsigned int *)0xA0C0D8; i++) { // NumModelCollections
             if (*raw_ptr<void *>(mc, 0x8) == oldData) { // modelCollection.data
                 modelCollection = mc;
@@ -167,36 +166,6 @@ namespace fifa10 {
                                     *raw_ptr<void *>(modelBlock, 0x2C) = &PLAYER_HEADLOD2_ACCESSORS[playerIndex];
                                 }
                             }
-                            if (useCustomBodies) {
-                                if (resNameFormatStr == "m41__.o") {
-                                    *raw_ptr<char const *>(modelBlock, 0x4) = BodyFormat6;
-                                    *raw_ptr<unsigned int>(modelBlock, 0x28) = 1;
-                                    PLAYER_BODY6_ACCESSORS[playerIndex].a = &PLAYER_BODY6_ID[playerIndex];
-                                    PLAYER_BODY6_ACCESSORS[playerIndex].b = 0;
-                                    *raw_ptr<void *>(modelBlock, 0x2C) = &PLAYER_BODY6_ACCESSORS[playerIndex];
-                                }
-                                else if (resNameFormatStr == "m51__.o") {
-                                    *raw_ptr<char const *>(modelBlock, 0x4) = BodyFormat7;
-                                    *raw_ptr<unsigned int>(modelBlock, 0x28) = 1;
-                                    PLAYER_BODY7_ACCESSORS[playerIndex].a = &PLAYER_BODY7_ID[playerIndex];
-                                    PLAYER_BODY7_ACCESSORS[playerIndex].b = 0;
-                                    *raw_ptr<void *>(modelBlock, 0x2C) = &PLAYER_BODY7_ACCESSORS[playerIndex];
-                                }
-                                else if (resNameFormatStr == "m124__.o") {
-                                    *raw_ptr<char const *>(modelBlock, 0x4) = BodyFormat8;
-                                    *raw_ptr<unsigned int>(modelBlock, 0x28) = 1;
-                                    PLAYER_BODY8_ACCESSORS[playerIndex].a = &PLAYER_BODY8_ID[playerIndex];
-                                    PLAYER_BODY8_ACCESSORS[playerIndex].b = 0;
-                                    *raw_ptr<void *>(modelBlock, 0x2C) = &PLAYER_BODY8_ACCESSORS[playerIndex];
-                                }
-                                else if (resNameFormatStr == "m131__.o") {
-                                    *raw_ptr<char const *>(modelBlock, 0x4) = BodyFormat9;
-                                    *raw_ptr<unsigned int>(modelBlock, 0x28) = 1;
-                                    PLAYER_BODY9_ACCESSORS[playerIndex].a = &PLAYER_BODY9_ID[playerIndex];
-                                    PLAYER_BODY9_ACCESSORS[playerIndex].b = 0;
-                                    *raw_ptr<void *>(modelBlock, 0x2C) = &PLAYER_BODY9_ACCESSORS[playerIndex];
-                                }
-                            }
                         }
                         modelBlock = raw_ptr<void>(modelBlock, 0x58);
                     }
@@ -216,24 +185,6 @@ namespace fifa10 {
                 }
                 else if (!strcmp(format, "m47__%d.o")) {
                     strcpy(dst, "m47__.o");
-                    return 1;
-                }
-            }
-            if (useCustomBodies) {
-                if (!strcmp(format, "m41__%d.o")) {
-                    strcpy(dst, "m41__.o");
-                    return 1;
-                }
-                else if (!strcmp(format, "m51__%d.o")) {
-                    strcpy(dst, "m51__.o");
-                    return 1;
-                }
-                else if (!strcmp(format, "m124__%d.o")) {
-                    strcpy(dst, "m124__.o");
-                    return 1;
-                }
-                else if (!strcmp(format, "m131__%d.o")) {
-                    strcpy(dst, "m131__.o");
                     return 1;
                 }
             }
@@ -287,27 +238,6 @@ namespace fifa10 {
                     int sizeHeadLod2 = CallMethodAndReturn<int, 0x60D450>(*(void **)0x1306AF8, Format(HeadLodFormat2, headlodid).c_str()); // done
                     if (sizeHeadLod2 > 0)
                         PLAYER_HEADLOD2_ID[playerIndex] = headlodid;
-                }
-            }
-            if (useCustomBodies) {
-                PLAYER_BODY6_ID[playerIndex] = 0;
-                PLAYER_BODY7_ID[playerIndex] = 0;
-                PLAYER_BODY8_ID[playerIndex] = 0;
-                PLAYER_BODY9_ID[playerIndex] = 0;
-                int playerid = *raw_ptr<int>(desc, 0x100C);
-                if (playerid > 0) {
-                    int sizeBody6 = CallMethodAndReturn<int, 0x60D450>(*(void **)0x1306AF8, Format(BodyFormat6, playerid).c_str()); // done
-                    if (sizeBody6 > 0)
-                        PLAYER_BODY6_ID[playerIndex] = playerid;
-                    int sizeBody7 = CallMethodAndReturn<int, 0x60D450>(*(void **)0x1306AF8, Format(BodyFormat7, playerid).c_str()); // done
-                    if (sizeBody7 > 0)
-                        PLAYER_BODY7_ID[playerIndex] = playerid;
-                    int sizeBody8 = CallMethodAndReturn<int, 0x60D450>(*(void **)0x1306AF8, Format(BodyFormat8, playerid).c_str()); // done
-                    if (sizeBody8 > 0)
-                        PLAYER_BODY8_ID[playerIndex] = playerid;
-                    int sizeBody9 = CallMethodAndReturn<int, 0x60D450>(*(void **)0x1306AF8, Format(BodyFormat9, playerid).c_str()); // done
-                    if (sizeBody9 > 0)
-                        PLAYER_BODY9_ID[playerIndex] = playerid;
                 }
             }
         }
@@ -463,9 +393,7 @@ void Install_FIFA10() {
     patch::RedirectCall(0x63F63E, OnTextureCopyData); // done
     patch::SetUShort(0x63F639, 0xD68B); // mov edx, [esi] => mov edx, esi // done
     patch::RedirectCall(0x6433F4, OnNewModelUserData); // done
-    useCustomHeadlods = true;
-    useCustomBodies = false;
-    if (useCustomHeadlods || useCustomBodies) {
+    if (useCustomHeadlods) {
         patch::RedirectCall(0x597C64, OnResolveScene); // done
         patch::RedirectCall(0x5A02E5, OnResolveScene); // done
         patch::RedirectCall(0x6414FD, OnFormatModelName1Arg); // done
@@ -475,7 +403,7 @@ void Install_FIFA10() {
         patch::RedirectCall(0x5A0508, OnSetupPlayerModelFE_CreatePlayer);
     }
     // player id 200000
-    unsigned int NEW_GEN_PLAYER_ID = 499'000;
+    unsigned int NEW_GEN_PLAYER_ID = settings().NEW_GEN_PLAYER_ID;
     patch::SetUInt(0x459D18 + 1, NEW_GEN_PLAYER_ID + 999); // done
     patch::SetUInt(0x459D36 + 1, NEW_GEN_PLAYER_ID); // done
     patch::SetUInt(0x46D085 + 1, NEW_GEN_PLAYER_ID); // new
@@ -496,7 +424,7 @@ void Install_FIFA10() {
     patch::SetUInt(0x144045D + 2, NEW_GEN_PLAYER_ID); // new
     patch::SetUInt(0x1452825 + 6, NEW_GEN_PLAYER_ID); // not sure
     
-    if (useCustomHeadlods || useCustomBodies) {
+    if (useCustomHeadlods) {
         patch::SetPointer(0x62D272 + 1, NewModelCollections + 8); // done
         patch::SetPointer(0x62D282 + 1, NewModelCollections + std::size(NewModelCollections) + 8); // done
         patch::SetPointer(0x62D2A2 + 1, NewModelCollections); // done
@@ -598,17 +526,8 @@ void Install_FIFA10() {
     patch::RedirectCall(0x59EE02, OnRenderRenderSlots);
     patch::RedirectCall(0x5C15E4, OnPitchAftRender);
 
-    // adboards 16
-    //patch::SetUInt(0x146332F + 4, 16); // done
-
     if (useCustomHeadlods) {
         strcpy(HeadLodFormat1, "m46__%d.o");
         strcpy(HeadLodFormat2, "m47__%d.o");
-    }
-    if (useCustomBodies) {
-        strcpy(BodyFormat6, "m41__%d.o");
-        strcpy(BodyFormat7, "m51__%d.o");
-        strcpy(BodyFormat8, "m124__%d.o");
-        strcpy(BodyFormat9, "m131__%d.o");
     }
 }
