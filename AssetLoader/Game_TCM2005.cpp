@@ -185,10 +185,15 @@ namespace tcm2005 {
             }
         }
     }
+
+    bool HasCD() {
+        return true;
+    }
 }
 
 void InstallGfx_TCM2005() {
     using namespace tcm2005;
+    patch::RedirectJump(GfxCoreAddress(0x19F20), HasCD);
     patch::SetUInt(GfxCoreAddress(0x3A199A) + 1, settings().FAT_MAX_ENTRIES); // fat fix (50000 entries) // done
     patch::RedirectCall(GfxCoreAddress(0x3C662D), OnTextureCopyData); // done
     patch::SetUShort(GfxCoreAddress(0x3C6628), 0xC68B); // mov eax, [esi] => mov eax, esi // done

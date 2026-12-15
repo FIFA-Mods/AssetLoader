@@ -99,6 +99,36 @@ if exist "D:\Games\Champions League 2006-2007\" (
 )
 if exist "D:\Games\CL 2006-2007\" (
     xcopy "$(TargetPath)" "D:\Games\CL 2006-2007\plugins\" /Y /I
+)
+if exist "D:\Games\FIFA Manager 12\" (
+    xcopy "$(TargetPath)" "D:\Games\FIFA Manager 12\plugins\" /Y /I
+)
+if exist "D:\Games\FIFA Manager 11\" (
+    xcopy "$(TargetPath)" "D:\Games\FIFA Manager 11\plugins\" /Y /I
+)
+if exist "D:\Games\FIFA Manager 10\" (
+    xcopy "$(TargetPath)" "D:\Games\FIFA Manager 10\plugins\" /Y /I
+)
+if exist "D:\Games\FIFA Manager 09\" (
+    xcopy "$(TargetPath)" "D:\Games\FIFA Manager 09\plugins\" /Y /I
+)
+if exist "D:\Games\FIFA Manager 08\" (
+    xcopy "$(TargetPath)" "D:\Games\FIFA Manager 08\plugins\" /Y /I
+)
+if exist "D:\Games\FIFA Manager 07\" (
+    xcopy "$(TargetPath)" "D:\Games\FIFA Manager 07\plugins\" /Y /I
+)
+if exist "D:\Games\FIFA Manager 06\" (
+    xcopy "$(TargetPath)" "D:\Games\FIFA Manager 06\plugins\" /Y /I
+)
+if exist "D:\Games\Total Club Manager 2005\" (
+    xcopy "$(TargetPath)" "D:\Games\Total Club Manager 2005\plugins\" /Y /I
+)
+if exist "D:\Games\Total Club Manager 2004\" (
+    xcopy "$(TargetPath)" "D:\Games\Total Club Manager 2004\plugins\" /Y /I
+)
+if exist "D:\Games\Total Club Manager 2003\" (
+    xcopy "$(TargetPath)" "D:\Games\Total Club Manager 2003\plugins\" /Y /I
 )</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
