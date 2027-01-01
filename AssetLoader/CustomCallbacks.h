@@ -16,7 +16,7 @@ struct GfxInfo_FM07 {
     unsigned int strlwrFunc;
     unsigned int fileIoCall, fileIoFunc, fileIo;
     unsigned int fatMaxEntries;
-    unsigned int texCopyMov, texCopyCall, getFshSectionSize, removeTexInfo, texPoolAllocate, memCpy;
+    unsigned int texCopyMov, texCopyCall, getFshSectionSize, removeTexInfo, texPoolAllocate, texPool, memCpy;
     unsigned int newModelCall, newModelUserData, modelCollections, numModelCollections, deleteFunc, fifaMemAllocate;
     unsigned int hwAccel, texPoolSizes;
     unsigned int heapSize, heapSizeAdd1, heapSizeAdd2, textureMemory1, textureMemory2;

@@ -2,6 +2,7 @@
 #include "MyFilesystem.h"
 #include "CustomCallbacks.h"
 #include "GfxCoreHook.h"
+#include "MyLog.h"
 
 using namespace plugin;
 using namespace std;
@@ -13,7 +14,7 @@ namespace fm07 {
             0x394F5E,
             0x2072CA, 0x1FF580, 0x5F1078,
             0x34B933,
-            0x353EF8, 0x353EFD, 0x2CA4AD, 0x353720, 0x352A90, 0x2BEE20,
+            0x353EF8, 0x353EFD, 0x2CA4AD, 0x353720, 0x352A90, 0x779858, 0x2BEE20,
             0x347DFE, 0x348D60, 0x71AD98, 0x71ABE8, 0x2B3C30, 0x12880,
             0x27E0C5, 0x4B7710,
             0xEE5A, 0xEE6E, 0xEE85, 0xEE78, 0xEEA4 },
@@ -21,7 +22,7 @@ namespace fm07 {
             0x394F1E,
             0x20730A, 0x1FF5C0, 0x5F1038,
             0x34B973,
-            0x353F38, 0x353F3D, 0x2CA52D, 0x353760, 0x352AD0, 0x2BEEA0,
+            0x353F38, 0x353F3D, 0x2CA52D, 0x353760, 0x352AD0, 0x779818, 0x2BEEA0,
             0x347E3E, 0x348DA0, 0x71AD58, 0x71ABA8, 0x2B3CB0, 0x12800,
             0x27E145, 0x4B7700,
             0xEDDA, 0xEDEE, 0xEE05, 0xEDF8, 0xEE24 },
@@ -29,7 +30,7 @@ namespace fm07 {
             0x394D5E,
             0x20714A, 0x1FF350, 0x5F8838,
             0x34B843,
-            0x353DF8, 0x353DFD, 0x2CA3BD, 0x353620, 0x3529A0, 0x2BED30,
+            0x353DF8, 0x353DFD, 0x2CA3BD, 0x353620, 0x3529A0, 0x781028, 0x2BED30,
             0x347CFE, 0x348C60, 0x722568, 0x7223B8, 0x2B3B40, 0x12990,
             0x27DFE5, 0x4B7700,
             0xEEEA, 0xEEFE, 0xEF15, 0xEF08, 0xEF34 },
@@ -37,7 +38,7 @@ namespace fm07 {
             0x394D5E,
             0x20714A, 0x1FF350, 0x5F8838,
             0x34B843,
-            0x353DF8, 0x353DFD, 0x2CA3BD, 0x353620, 0x3529A0, 0x2BED30,
+            0x353DF8, 0x353DFD, 0x2CA3BD, 0x353620, 0x3529A0, 0x781028, 0x2BED30,
             0x347CFE, 0x348C60, 0x722568, 0x7223B8, 0x2B3B40, 0x12990,
             0x27DFE5, 0x4B7700,
             0xEEEA, 0xEEFE, 0xEF15, 0xEF08, 0xEF34 }
@@ -60,6 +61,12 @@ namespace fm07 {
         }
         currentDataSize = currentSection - currentData + CallAndReturnDynGlobal<unsigned int>(GfxCoreAddress(gfx->getFshSectionSize), currentSection); // GetFshSectionSize() // done
         if (currentDataSize < newDataSize) { // if new data doesn't fit into previously allocated memory
+            // TexPoolAllocate() copies the texture to address 0 if the pool is full, so keep the current one in this case
+            unsigned int *pool = *(unsigned int **)GfxCoreAddress(gfx->texPool); // start, end, next free, used
+            if (!pool || (unsigned long long)pool[2] - currentDataSize + 128 + newDataSize > pool[1]) {
+                Log("Texture pool is full, a texture was not loaded (" + Format("%u", newDataSize) + " bytes)\n");
+                return;
+            }
             // temporary remove tex info and clear its memory
             CallDynGlobal(GfxCoreAddress(gfx->removeTexInfo), texInfo); // RemoveTexInfo() // done
             // allocate memory for new texture
@@ -86,14 +93,14 @@ namespace fm07 {
         if (modelCollection) {
             unsigned int newFileSize = max(912u, fileSize); // done
             if (*raw_ptr<unsigned int>(modelCollection, 0x10) < newFileSize) { // modelCollection.size // done
-                static char gMemName[16];
+                static char gMemName[32];
                 void *poolName = *raw_ptr<void *>(sceneEntry, 0x60); // sceneEntry.poolName // done
                 if (poolName)
-                    sprintf(gMemName, "SGSM::%s", raw_ptr<char const>(poolName, 1));
+                    _snprintf_s(gMemName, _TRUNCATE, "SGSM::%s", raw_ptr<char const>(poolName, 1));
                 else
                     strcpy(gMemName, "SGSM::none");
                 CallDynGlobal(GfxCoreAddress(gfx->deleteFunc), oldData); // delete() // done
-                void *newData = CallAndReturnDynGlobal<void *>(GfxCoreAddress(gfx->fifaMemAllocate), gMemName, fileName, fileSize, 0x400, 16, 0); // FifaMemAllocate() // done
+                void *newData = CallAndReturnDynGlobal<void *>(GfxCoreAddress(gfx->fifaMemAllocate), gMemName, fileName, newFileSize, 0x400, 16, 0); // FifaMemAllocate() // done
                 *raw_ptr<void *>(block, 0x50) = newData; // block.data = newData // done
                 *raw_ptr<void *>(modelCollection, 0x8) = newData; // modelCollection.data = newData // done
                 *raw_ptr<unsigned int>(modelCollection, 0x10) = newFileSize; // modelCollection.size = newFileSize // done
