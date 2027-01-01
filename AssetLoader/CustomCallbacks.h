@@ -13,7 +13,7 @@ void InstallGfx_FM07();
 // GfxCore.dll addresses for each FIFA Manager 07 version
 struct GfxInfo_FM07 {
     unsigned int timestamp;
-    unsigned int strlwrFunc, a1, a4, a5;
+    unsigned int strlwrFunc;
     unsigned int fileIoCall, fileIoFunc, fileIo;
     unsigned int fatMaxEntries;
     unsigned int texCopyMov, texCopyCall, getFshSectionSize, removeTexInfo, texPoolAllocate, memCpy;

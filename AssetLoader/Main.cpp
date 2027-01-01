@@ -105,9 +105,10 @@ public:
                 }
                 else {
                     std::string fileName = WtoA(name);
-                    if (FilesMap().find(fileName) == FilesMap().end()) {
-                        FilesMap()[fileName] = WtoA(subpath);
-                        Log("Asset: " + fileName + " -> " + FilesMap()[fileName] + "\n");
+                    std::string key = ToLower(fileName);
+                    if (FilesMap().find(key) == FilesMap().end()) {
+                        FilesMap()[key] = WtoA(subpath);
+                        Log("Asset: " + fileName + " -> " + FilesMap()[key] + "\n");
                     }
                 }
             } while (FindNextFileW(fh.h, &fd) != 0);
@@ -120,9 +121,10 @@ public:
     static char *OnFileNameGet(char *srcFilePath) {
         //::Warning(srcFilePath);
         if (strlen(srcFilePath) <= 1 || srcFilePath[1] != ':') {
-            if (FilesMap().find(srcFilePath) != FilesMap().end()) {
+            auto file = FilesMap().find(ToLower(srcFilePath));
+            if (file != FilesMap().end()) {
                 std::string assetFileName = ASSETS_DIR "\\";
-                std::string const &subPath = FilesMap()[srcFilePath];
+                std::string const &subPath = file->second;
                 if (!subPath.empty())
                     assetFileName += subPath + "\\";
                 assetFileName += srcFilePath;
@@ -168,10 +170,9 @@ public:
                 Log("Unknown GfxCore.dll version: " + Format("%08X", GfxCoreTimestamp()) + "\n");
                 return;
             }
+            // a1, a4 and a5 aren't needed here: a renamed file isn't in any archive, so the game reads it from
+            // the disk anyway. With them, it also looks on the disk for each original file (slow 3D loading).
             GetPatchInfo().strlwrFunc = gfxInfo->strlwrFunc;
-            GetPatchInfo().a1 = gfxInfo->a1;
-            GetPatchInfo().a4 = gfxInfo->a4;
-            GetPatchInfo().a5 = gfxInfo->a5;
         }
         else if (GetPatchInfo().id == ID_ED_07_7020 && GfxCoreTimestamp() != 0x4419664A) {
             Log("Unknown Renderer.dll version: " + Format("%08X", GfxCoreTimestamp()) + "\n");
