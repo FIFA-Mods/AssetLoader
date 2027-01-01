@@ -39,9 +39,9 @@ void __declspec(naked) OnCreateFileIO_FM07() {
 }
 
 void *OnCreateFileIO_FM07_2() {
-    void *fileIO = *(void **)GfxCoreAddress(0x5F1078);
+    void *fileIO = *(void **)GfxCoreAddress(GetGfxInfo_FM07()->fileIo);
     CallVirtualMethod<1>(fileIO, gAssetPaths, 1);
-    return CallAndReturnDynGlobal<void *>(GfxCoreAddress(0x1FF580));
+    return CallAndReturnDynGlobal<void *>(GfxCoreAddress(GetGfxInfo_FM07()->fileIoFunc));
 }
 
 FIFA::Version &GameVersion() {
@@ -162,6 +162,21 @@ public:
     }
 
     static void GfxCoreCallback() {
+        if (GetPatchInfo().id == ID_FM_07_1000_C) {
+            auto gfxInfo = GetGfxInfo_FM07();
+            if (!gfxInfo) {
+                Log("Unknown GfxCore.dll version: " + Format("%08X", GfxCoreTimestamp()) + "\n");
+                return;
+            }
+            GetPatchInfo().strlwrFunc = gfxInfo->strlwrFunc;
+            GetPatchInfo().a1 = gfxInfo->a1;
+            GetPatchInfo().a4 = gfxInfo->a4;
+            GetPatchInfo().a5 = gfxInfo->a5;
+        }
+        else if (GetPatchInfo().id == ID_ED_07_7020 && GfxCoreTimestamp() != 0x4419664A) {
+            Log("Unknown Renderer.dll version: " + Format("%08X", GfxCoreTimestamp()) + "\n");
+            return;
+        }
         if (GetPatchInfo().strlwrFunc != 0)
             patch::RedirectJump(GfxCoreAddress(GetPatchInfo().strlwrFunc), OnFileNameGet);
         if (GetPatchInfo().a1 != 0)
@@ -185,7 +200,7 @@ public:
             }
         }
         if (GetPatchInfo().id == ID_FM_07_1000_C) {
-            patch::RedirectCall(GfxCoreAddress(0x2072CA), OnCreateFileIO_FM07_2);
+            patch::RedirectCall(GfxCoreAddress(GetGfxInfo_FM07()->fileIoCall), OnCreateFileIO_FM07_2);
             //patch::RedirectJump(GfxCoreAddress(0x32AC2B), OnCreateFileIO_FM07);
         }
         if (GetPatchInfo().gfxCallback)
@@ -204,7 +219,7 @@ public:
             { ID_FIFA08_1200_BFF, 0, 0, 0, 0, 0x86F35D, 0x5C3E4E, 0x5C3ECE, 0, 0x5C503E, 0x5C527E, Install_FIFA08, nullptr },
             { ID_FIFA10_1000_RZR, 0, 0, 0, 0, 0x8E757B, 0x60D3FE, 0x60D47E, 0, 0x60E5CE, 0x60E80E, Install_FIFA10, nullptr },
             { ID_EURO_08_1000_C, 0, 0, 0, 0, 0x80547D, 0x16C85DB, 0x506A30, 0, 0x55AF1E, 0x55B15E, nullptr, nullptr },
-            { ID_FM_07_1000_C, 0, 0x4423D6, 0, 0, 0x394F5E, 0x3492DD, 0, 0, 0x34A7E5, 0x34AA13, nullptr, InstallGfx_FM07 },
+            { ID_FM_07_1000_C, 0, 0x4423D6, 0, 0, 0, 0, 0, 0, 0, 0, nullptr, InstallGfx_FM07 },
             { ID_ED_07_7020, 1, 0x48DA50, 0x704FD, 0x85040, 0, 0, 0, 0, 0, 0, nullptr, nullptr },
             { ID_FM_05_1010_C, 0, 0x43B2F6, 0x49961C, 0x3A24F0, 0x3E6E05, 0x39F8AE, 0, 0, 0x3A039E, 0x3A05CD, nullptr, InstallGfx_TCM2005 },
             { ID_ED_05_4000, 1, 0x4AE2D5, 0x109A52, 0x140CA0, 0, 0, 0, 0, 0, 0, nullptr, nullptr },
@@ -255,11 +270,29 @@ public:
                 return;
             }
         }
+        // FIFA Manager 07 versions without a known executable (retail 1.0, 1.1, Extra Time):
+        // wait for the 3D library, and take the addresses from its version
+        auto id = v.id();
+        wchar_t const *watchedDll = nullptr;
+        if (id == VERSION_UNKNOWN) {
+            auto processName = ToLower(FIFA::GetProcessName());
+            if (processName == L"manager07.exe") {
+                id = ID_FM_07_1000_C;
+                watchedDll = L"GfxCore.dll";
+            }
+            else if (processName == L"edmanager07.exe") {
+                id = ID_ED_07_7020;
+                watchedDll = L"Renderer.dll";
+            }
+        }
         for (auto const &i : info) {
-            if (v.id() == i.id) {
+            if (id == i.id) {
                 if (i.gfxHook != 0) {
-                    InitGfxCoreHook(i.gfxHook, GfxCoreCallback);
                     GetPatchInfo() = i;
+                    if (watchedDll)
+                        InitGfxCoreWatch(watchedDll, GfxCoreCallback);
+                    else
+                        InitGfxCoreHook(i.gfxHook, GfxCoreCallback);
                 }
                 else {
                     if (i.strlwrFunc != 0)
